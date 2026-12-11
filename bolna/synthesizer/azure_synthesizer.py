@@ -1,5 +1,6 @@
 import os
 import asyncio
+import re
 import time
 import xml.sax.saxutils as sax
 
@@ -9,11 +10,28 @@ from azure.cognitiveservices.speech import CancellationErrorCode
 
 from .base_synthesizer import BaseSynthesizer
 from bolna.helpers.logger_config import configure_logger
+from bolna.helpers.tone_tags import TONES
 from bolna.helpers.utils import create_ws_data_packet
 from bolna.memory.cache.inmemory_scalar_cache import InmemoryScalarCache
 
 logger = configure_logger(__name__)
 load_dotenv()
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?।])\s+")
+_ENDS_SENTENCE = re.compile(r"[.!?।]\s*$")
+_ABBREVIATIONS = {"mr.", "mrs.", "ms.", "dr.", "rs.", "no.", "st.", "sr.", "jr.", "vs.", "etc."}
+CLOSING_FRAME_MS = 20  # the silence that carries a sentence's text when no pause follows it
+
+
+def split_sentences(text):
+    """One piece per sentence, keeping "Mr. Sharma" and "Rs. 500" whole."""
+    parts = []
+    for piece in _SENTENCE_SPLIT.split(text.strip()):
+        if parts and parts[-1].rsplit(" ", 1)[-1].lower() in _ABBREVIATIONS:
+            parts[-1] = f"{parts[-1]} {piece}"
+        elif piece:
+            parts.append(piece)
+    return parts
 
 
 class AzureSynthesizer(BaseSynthesizer):
@@ -77,18 +95,29 @@ class AzureSynthesizer(BaseSynthesizer):
     # SSML
     # ------------------------------------------------------------------
 
-    def _build_ssml(self, text):
+    def _build_ssml(self, text, tone=None):
+        """SSML for one request, or None to send plain text. Without a tone the output is what it always was."""
+        profile = TONES.get(tone) if tone and text.strip() else None
         body = sax.escape(text)
-        if not any([self.speed]) or self.speed == 1:
+        if profile is None and (not any([self.speed]) or self.speed == 1):
             return None
+        rate = self.speed
+        if profile is not None:
+            rate = round((self.speed or 1) * profile.rate, 3)
         prosody_attrs = []
-        if self.speed is not None:
-            prosody_attrs.append(f'rate="{self.speed}"')
+        if rate is not None:
+            prosody_attrs.append(f'rate="{rate}"')
         prosody_attr_str = " ".join(prosody_attrs)
+        inner = f"<prosody {prosody_attr_str}>{body}</prosody>"
+        mstts_ns = ""
+        if profile is not None and profile.style:
+            # Voices without this style read the text in their default style.
+            inner = f'<mstts:express-as style="{profile.style}">{inner}</mstts:express-as>'
+            mstts_ns = ' xmlns:mstts="https://www.w3.org/2001/mstts"'
         return (
-            f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{self.language}">'
+            f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis"{mstts_ns} xml:lang="{self.language}">'
             f'<voice name="{self.voice}">'
-            f"<prosody {prosody_attr_str}>{body}</prosody>"
+            f"{inner}"
             f"</voice></speak>"
         )
 
@@ -162,112 +191,13 @@ class AzureSynthesizer(BaseSynthesizer):
                     yield create_ws_data_packet(audio_data, meta_info)
                     continue
 
-                # Streaming via Azure SDK callbacks
-                try:
-                    synthesizer = speechsdk.SpeechSynthesizer(speech_config=self.speech_config, audio_config=None)
-                except Exception as e:
-                    logger.error(f"Failed to create Azure TTS synthesizer: {e}")
-                    logger.error(f"Check subscription key and region configuration - Region: {self.region}")
-                    continue
-
-                chunk_queue = asyncio.Queue()
-                done_event = asyncio.Event()
-                start_time = time.perf_counter()
-
-                try:
-                    meta_info["synthesizer_start_time"] = time.perf_counter()
-                except Exception:
-                    pass
-
-                def on_synthesizing(evt):
-                    try:
-                        if self.connection_time is None:
-                            self.connection_time = round((time.perf_counter() - start_time) * 1000)
-                        asyncio.run_coroutine_threadsafe(chunk_queue.put(evt.result.audio_data), self.loop)
-                    except Exception as e:
-                        logger.error(f"Error in synthesizing handler: {e}")
-
-                def on_completed(evt):
-                    asyncio.run_coroutine_threadsafe(_set_done(), self.loop)
-
-                def on_canceled(evt):
-                    cancellation = evt.result.cancellation_details
-                    logger.error(f"Azure TTS canceled: {cancellation.reason} - voice {self.voice}")
-                    if cancellation.reason == speechsdk.CancellationReason.Error:
-                        self._log_cancellation_error(cancellation)
-                    asyncio.run_coroutine_threadsafe(_set_done(), self.loop)
-
-                async def _set_done():
-                    done_event.set()
-
-                synthesizer.synthesizing.connect(on_synthesizing)
-                synthesizer.synthesis_completed.connect(on_completed)
-                synthesizer.synthesis_canceled.connect(on_canceled)
-
-                ssml = self._build_ssml(text)
-                start_time = time.perf_counter()
-                try:
-                    if ssml:
-                        synthesizer.speak_ssml_async(ssml)
-                    else:
-                        synthesizer.speak_text_async(text)
-                except Exception as e:
-                    logger.error(f"Failed to start Azure TTS synthesis: {e}")
-                    continue
-
-                logger.info(f"Azure TTS request sent for {len(text)} chars")
-                full_audio = bytearray()
-
-                while not done_event.is_set() or not chunk_queue.empty():
-                    try:
-                        chunk = await asyncio.wait_for(chunk_queue.get(), timeout=0.01)
-
-                        if self.caching:
-                            full_audio.extend(chunk)
-
-                        if not self.first_chunk_generated:
-                            first_chunk_time = round((time.perf_counter() - start_time) * 1000)
-                            self.latency_stats["request_count"] += 1
-                            self.latency_stats["total_first_byte_latency"] += first_chunk_time
-                            self.latency_stats["min_latency"] = min(self.latency_stats["min_latency"], first_chunk_time)
-                            self.latency_stats["max_latency"] = max(self.latency_stats["max_latency"], first_chunk_time)
-                            try:
-                                if "synthesizer_first_result_latency" not in meta_info:
-                                    meta_info["synthesizer_first_result_latency"] = time.perf_counter() - meta_info.get(
-                                        "synthesizer_start_time", start_time
-                                    )
-                                    meta_info["synthesizer_latency"] = meta_info["synthesizer_first_result_latency"]
-                            except Exception:
-                                pass
-
-                        self._stamp_first_chunk(meta_info)
-
-                        is_last_chunk_of_text = done_event.is_set() and chunk_queue.empty()
-                        if is_last_chunk_of_text:
-                            self._stamp_end_of_stream(meta_info)
-
-                        meta_info["text"] = text
-                        meta_info["format"] = "wav"
-                        # Only the closing chunk carries the text: the heard-text accumulator
-                        # concatenates text_synthesized per acked mark.
-                        meta_info["text_synthesized"] = f"{text} " if is_last_chunk_of_text else ""
-                        self._stamp_mark_id(meta_info)
-                        yield create_ws_data_packet(chunk, meta_info)
-
-                    except asyncio.TimeoutError:
-                        continue
-
-                if self.caching and full_audio:
-                    logger.info(f"Caching audio for text: {text}")
-                    self.cache.set(text, bytes(full_audio))
-
-                self.synthesized_characters += len(text)
-                try:
-                    meta_info["synthesizer_total_stream_duration"] = time.perf_counter() - meta_info.get(
-                        "synthesizer_start_time", start_time
-                    )
-                except Exception:
-                    pass
+                tone = meta_info.get("tone") if meta_info.get("tone") in TONES and text.strip() else None
+                # With a tone, one request per sentence, each closed by its own pause: a barge-in then loses at most
+                # the sentence being spoken. Without one, the whole push is one request, as it always was.
+                parts = split_sentences(text) if tone else [text]
+                for i, part in enumerate(parts):
+                    async for packet in self._stream_request(part, meta_info, tone, is_last_part=i == len(parts) - 1):
+                        yield packet
 
         except asyncio.CancelledError:
             logger.info("Azure synthesizer task was cancelled - shutting down cleanly")
@@ -275,3 +205,138 @@ class AzureSynthesizer(BaseSynthesizer):
         except Exception as e:
             logger.error(f"Error in Azure TTS generate method: {e}")
             raise
+
+    async def _stream_request(self, text, meta_info, tone, is_last_part):
+        """One Azure request streamed as packets via the SDK callbacks; only its closing packet carries its text."""
+        try:
+            synthesizer = speechsdk.SpeechSynthesizer(speech_config=self.speech_config, audio_config=None)
+        except Exception as e:
+            logger.error(f"Failed to create Azure TTS synthesizer: {e}")
+            logger.error(f"Check subscription key and region configuration - Region: {self.region}")
+            return
+
+        chunk_queue = asyncio.Queue()
+        done_event = asyncio.Event()
+        start_time = time.perf_counter()
+
+        try:
+            meta_info["synthesizer_start_time"] = time.perf_counter()
+        except Exception:
+            pass
+
+        def on_synthesizing(evt):
+            try:
+                if self.connection_time is None:
+                    self.connection_time = round((time.perf_counter() - start_time) * 1000)
+                asyncio.run_coroutine_threadsafe(chunk_queue.put(evt.result.audio_data), self.loop)
+            except Exception as e:
+                logger.error(f"Error in synthesizing handler: {e}")
+
+        def on_completed(evt):
+            asyncio.run_coroutine_threadsafe(_set_done(), self.loop)
+
+        def on_canceled(evt):
+            cancellation = evt.result.cancellation_details
+            logger.error(f"Azure TTS canceled: {cancellation.reason} - voice {self.voice}")
+            if cancellation.reason == speechsdk.CancellationReason.Error:
+                self._log_cancellation_error(cancellation)
+            asyncio.run_coroutine_threadsafe(_set_done(), self.loop)
+
+        async def _set_done():
+            done_event.set()
+
+        synthesizer.synthesizing.connect(on_synthesizing)
+        synthesizer.synthesis_completed.connect(on_completed)
+        synthesizer.synthesis_canceled.connect(on_canceled)
+
+        ssml = self._build_ssml(text, tone)
+        start_time = time.perf_counter()
+        try:
+            if ssml:
+                synthesizer.speak_ssml_async(ssml)
+            else:
+                synthesizer.speak_text_async(text)
+        except Exception as e:
+            logger.error(f"Failed to start Azure TTS synthesis: {e}")
+            return
+
+        logger.info(f"Azure TTS request sent for {len(text)} chars")
+        full_audio = bytearray()
+
+        while not done_event.is_set() or not chunk_queue.empty():
+            try:
+                chunk = await asyncio.wait_for(chunk_queue.get(), timeout=0.01)
+
+                if self.caching:
+                    full_audio.extend(chunk)
+
+                if not self.first_chunk_generated:
+                    first_chunk_time = round((time.perf_counter() - start_time) * 1000)
+                    self.latency_stats["request_count"] += 1
+                    self.latency_stats["total_first_byte_latency"] += first_chunk_time
+                    self.latency_stats["min_latency"] = min(self.latency_stats["min_latency"], first_chunk_time)
+                    self.latency_stats["max_latency"] = max(self.latency_stats["max_latency"], first_chunk_time)
+                    try:
+                        if "synthesizer_first_result_latency" not in meta_info:
+                            meta_info["synthesizer_first_result_latency"] = time.perf_counter() - meta_info.get(
+                                "synthesizer_start_time", start_time
+                            )
+                            meta_info["synthesizer_latency"] = meta_info["synthesizer_first_result_latency"]
+                    except Exception:
+                        pass
+
+                self._stamp_first_chunk(meta_info)
+
+                # With a tone, the closing silence below carries the text and ends the stream instead.
+                is_last_chunk_of_text = tone is None and done_event.is_set() and chunk_queue.empty()
+                if is_last_chunk_of_text:
+                    self._stamp_end_of_stream(meta_info)
+
+                meta_info["text"] = text
+                meta_info["format"] = "wav"
+                # Only the closing chunk carries the text: the heard-text accumulator
+                # concatenates text_synthesized per acked mark.
+                meta_info["text_synthesized"] = f"{text} " if is_last_chunk_of_text else ""
+                self._stamp_mark_id(meta_info)
+                yield create_ws_data_packet(chunk, meta_info)
+
+            except asyncio.TimeoutError:
+                continue
+
+        if self.caching and full_audio:
+            logger.info(f"Caching audio for text: {text}")
+            self.cache.set(text, bytes(full_audio))
+
+        self.synthesized_characters += len(text)
+        try:
+            meta_info["synthesizer_total_stream_duration"] = time.perf_counter() - meta_info.get(
+                "synthesizer_start_time", start_time
+            )
+        except Exception:
+            pass
+
+        if tone is not None:
+            yield self._closing_silence(text, meta_info, is_last_part)
+
+    def _closing_silence(self, text, meta_info, is_last_part):
+        """The packet that closes one sentence of a toned reply: silence carrying the sentence's text.
+
+        closing_pause_ms=0 says the speech ended where this silence starts, so a barge-in credits the sentence once
+        its speech has played (TaskManager._playback_chunks) and loses at most the sentence being spoken. The silence
+        is the tone's pause between sentences; the reply's last sentence, or one cut off mid-way, gets a single frame.
+        """
+        profile = TONES[meta_info["tone"]]
+        ends_reply = is_last_part and meta_info.get("end_of_llm_stream")
+        pause_ms = profile.sentence_break_ms if not ends_reply and _ENDS_SENTENCE.search(text) else 0
+        frames = int(self.sample_rate) * max(pause_ms, CLOSING_FRAME_MS) // 1000
+        self._stamp_first_chunk(meta_info)
+        if is_last_part:
+            self._stamp_end_of_stream(meta_info)
+        meta_info["text"] = text
+        meta_info["format"] = "wav"
+        meta_info["text_synthesized"] = f"{text} "
+        meta_info["closing_pause_ms"] = 0
+        self._stamp_mark_id(meta_info)
+        packet = create_ws_data_packet(bytes(2 * frames), meta_info)  # 16-bit PCM: zeros are silence
+        meta_info.pop("closing_pause_ms")
+        return packet

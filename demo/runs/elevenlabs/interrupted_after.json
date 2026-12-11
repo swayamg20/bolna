@@ -1,0 +1,126 @@
+{
+  "scenario": "interrupted",
+  "tone_tags": true,
+  "tts": {
+    "provider": "elevenlabs",
+    "model": "eleven_flash_v2_5"
+  },
+  "llm_wrote": [
+    [
+      "Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can shift the due date for you."
+    ],
+    [
+      "<gentle> I'm really sorry to hear about your job loss, Rahul. Let me see if we can move your due date to give you some relief."
+    ],
+    [
+      "<gentle> I’ll check with our team and get back to you shortly about moving the due date to the 22nd."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "voice_settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "speed": 1.0,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can shift the due date for you.",
+      "tone": null,
+      "voice_settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "speed": 1.0,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "I'm really sorry to hear about your job loss, Rahul. Let me see if we can move your due date to give you some relief.",
+      "tone": "gentle",
+      "voice_settings": {
+        "stability": 0.4,
+        "similarity_boost": 0.75,
+        "speed": 0.87,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "I’ll check with our team and get back to you shortly about moving the due date to the 22nd.",
+      "tone": "gentle",
+      "voice_settings": {
+        "stability": 0.4,
+        "similarity_boost": 0.75,
+        "speed": 0.87,
+        "style": 0.0
+      }
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, tell me."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can shift the due date for you."
+    },
+    {
+      "role": "user",
+      "content": "I can't pay this week. I lost my job last month."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm really sorry to hear about your job loss, Rahul. Let me see if we can move your due date to give you some relief."
+    },
+    {
+      "role": "user",
+      "content": "Can you move it to 22nd?"
+    },
+    {
+      "role": "assistant",
+      "content": " I’ll check with our team and get back to you shortly about moving the due date to the 22nd."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, tell me."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can shift the due date for you."
+    },
+    {
+      "role": "user",
+      "content": "I can't pay this week. I lost my job last month."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm really sorry to hear about your job loss, Rahul. Let me see if we can move your due date to give you some relief."
+    },
+    {
+      "role": "user",
+      "content": "Can you move it to 22nd?"
+    },
+    {
+      "role": "assistant",
+      "content": "I’ll check with our team and get back to you shortly about moving the due date to the 22nd."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    3.15,
+    3.26,
+    4.26
+  ]
+}

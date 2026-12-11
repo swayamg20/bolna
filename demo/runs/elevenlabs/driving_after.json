@@ -1,0 +1,96 @@
+{
+  "scenario": "driving",
+  "tone_tags": true,
+  "tts": {
+    "provider": "elevenlabs",
+    "model": "eleven_flash_v2_5"
+  },
+  "llm_wrote": [
+    [
+      "<brisk>Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date."
+    ],
+    [
+      "<brisk> Please send ₹8,500 to UPI ID kreditbank@upi; once done, reply “Done” to confirm."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "voice_settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "speed": 1.0,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date.",
+      "tone": "brisk",
+      "voice_settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.75,
+        "speed": 1.15,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "Please send ₹8,500 to UPI ID kreditbank@upi; once done, reply “Done” to confirm.",
+      "tone": "brisk",
+      "voice_settings": {
+        "stability": 0.6,
+        "similarity_boost": 0.75,
+        "speed": 1.15,
+        "style": 0.0
+      }
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "I am driving so make it quick."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date."
+    },
+    {
+      "role": "user",
+      "content": "UPS is fine, send it."
+    },
+    {
+      "role": "assistant",
+      "content": " Please send ₹8,500 to UPI ID kreditbank@upi; once done, reply “Done” to confirm."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "I am driving so make it quick."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date."
+    },
+    {
+      "role": "user",
+      "content": "UPS is fine, send it."
+    },
+    {
+      "role": "assistant",
+      "content": "Please send ₹8,500 to UPI ID kreditbank@upi; once done, reply “Done” to confirm."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    3.44,
+    2.82
+  ]
+}

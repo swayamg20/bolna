@@ -1,0 +1,82 @@
+{
+  "scenario": "hardship",
+  "tone_tags": true,
+  "llm_wrote": [
+    [
+      "Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can move the due date."
+    ],
+    [
+      "<gentle>I'm really sorry to hear about your situation, Rahul. Let me see if we can move your due date to give you some relief."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can move the due date.",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "I'm really sorry to hear about your situation, Rahul.",
+      "tone": "gentle",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:express-as style=\"empathetic\"><prosody rate=\"0.9\">I'm really sorry to hear about your situation, Rahul.</prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "text": "Let me see if we can move your due date to give you some relief.",
+      "tone": "gentle",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:express-as style=\"empathetic\"><prosody rate=\"0.9\">Let me see if we can move your due date to give you some relief.</prosody></mstts:express-as></voice></speak>"
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, yes. Tell me."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can move the due date."
+    },
+    {
+      "role": "user",
+      "content": "Yeah, actually, I mean, I am a bit like stuck on like I don't have job right now, I won't be able to pay."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm really sorry to hear about your situation, Rahul. Let me see if we can move your due date to give you some relief."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, yes. Tell me."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay it now via UPI or I can check if we can move the due date."
+    },
+    {
+      "role": "user",
+      "content": "Yeah, actually, I mean, I am a bit like stuck on like I don't have job right now, I won't be able to pay."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear about your situation, Rahul. Let me see if we can move your due date to give you some relief."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    4.55,
+    3.15
+  ]
+}

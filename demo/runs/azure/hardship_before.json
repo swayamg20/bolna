@@ -1,0 +1,77 @@
+{
+  "scenario": "hardship",
+  "tone_tags": false,
+  "llm_wrote": [
+    [
+      "Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date for you?"
+    ],
+    [
+      "I’m really sorry to hear that, Rahul. Let me see if we can move your due date to give you some breathing room."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date for you?",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "I’m really sorry to hear that, Rahul. Let me see if we can move your due date to give you some breathing room.",
+      "tone": null,
+      "ssml": null
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes."
+    },
+    {
+      "role": "assistant",
+      "content": " Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date for you?"
+    },
+    {
+      "role": "user",
+      "content": "Actually I lost my job this month. I can't pay this this week."
+    },
+    {
+      "role": "assistant",
+      "content": " I’m really sorry to hear that, Rahul. Let me see if we can move your due date to give you some breathing room."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes."
+    },
+    {
+      "role": "assistant",
+      "content": " Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date for you?"
+    },
+    {
+      "role": "user",
+      "content": "Actually I lost my job this month. I can't pay this this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I’m really sorry to hear that, Rahul. Let me see if we can move your due date to give you some breathing room."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    3.94,
+    3.21
+  ]
+}

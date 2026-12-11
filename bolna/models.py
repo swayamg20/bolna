@@ -1177,6 +1177,9 @@ class ConversationConfig(BaseModel):
     ambient_noise: Optional[bool] = False
     call_terminate: Optional[int] = 90
     use_fillers: Optional[bool] = False
+    # Lets the LLM open a reply with a tone tag (<gentle>, <brisk>) that changes how it sounds;
+    # see bolna/helpers/tone_tags.py. Off by default: replies sound as they always have.
+    tone_tags: Optional[bool] = False
     trigger_user_online_message_after: Optional[int] = 10
     check_user_online_message: Optional[Union[str, Dict[str, str]]] = "Hey, are you still there"
     check_if_user_online: Optional[bool] = True

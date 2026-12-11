@@ -6,6 +6,7 @@ import time
 import unicodedata
 import uuid
 from collections import deque
+from dataclasses import dataclass
 from websockets.exceptions import InvalidHandshake
 import base64
 
@@ -33,6 +34,23 @@ CLAUSE_FLUSH_CHARS = 120
 MAX_UNFLUSHED_CHARS = 250
 # ElevenLabs' 1008 close reason when the account lacks the voice; every reconnect would get it again.
 MISSING_VOICE_REASON = re.compile(r"voice with voice_id \S+ does not exist")
+# ElevenLabs' speed range, the one ElevenLabsConfig holds the agent's own speed to.
+MIN_SPEED, MAX_SPEED = 0.7, 1.2
+
+
+@dataclass(frozen=True)
+class ElevenlabsTone:
+    speed_multiplier: float  # times the agent's configured speed
+    stability_offset: float  # added to the agent's configured stability; lower sounds more expressive, higher steadier
+
+
+# What each tone tag (bolna/helpers/tone_tags.py) does to the agent's voice. ElevenLabs needs its own numbers, not
+# the rates in TONES: its speed moves in steps. On eleven_flash_v2_5, 0.9 made a reply only about 5% longer and 0.85
+# about 20%; 0.87 made it about 11% longer and 1.15 about 12% shorter.
+ELEVENLABS_TONES = {
+    "gentle": ElevenlabsTone(speed_multiplier=0.87, stability_offset=-0.1),
+    "brisk": ElevenlabsTone(speed_multiplier=1.15, stability_offset=0.1),
+}
 
 
 def _is_word(token):
@@ -191,13 +209,22 @@ class ElevenlabsBase(StreamSynthesizer):
             )
         return True
 
-    def _voice_settings(self):
-        return {
+    def _voice_settings(self, tone=None):
+        # Only a reply's context takes a tone; HTTP renders, the socket's opening message and v3 keep the agent's own.
+        settings = {
             "stability": self.temperature,
             "similarity_boost": self.similarity_boost,
             "speed": self.speed,
             "style": self.style,
         }
+        adjustment = ELEVENLABS_TONES.get(tone)
+        if adjustment is not None:
+            speed = (self.speed or 1.0) * adjustment.speed_multiplier
+            stability = DEFAULT_STABILITY if self.temperature is None else self.temperature
+            # Clamped, so a voice already at its fastest stays there instead of going out of range.
+            settings["speed"] = min(max(round(speed, 3), MIN_SPEED), MAX_SPEED)
+            settings["stability"] = min(max(round(stability + adjustment.stability_offset, 3), 0.0), 1.0)
+        return settings
 
     def _get_audio_format(self):
         return "mulaw" if self.wire_format == "ulaw_8000" else "wav"
@@ -281,6 +308,9 @@ class ElevenlabsSynthesizer(ElevenlabsBase):
         self.eos_accum_context_id = None  # context whose spoken chars are being accumulated
         self.eos_accum_text = ""  # spoken-so-far for that context (end-of-stream match)
         self.opened_context_id = None  # last context whose first message carried its voice settings
+        # Each open context's tone, kept until the context closes rather than dropped once it is first
+        # sent: a reconnect opens the same context again and must open it in the same tone.
+        self.context_tones = {}
         self._reported_closed_ws = None  # socket whose close was already logged
         self.pending_text = ""
         self.pending_sequence_id = None
@@ -319,6 +349,7 @@ class ElevenlabsSynthesizer(ElevenlabsBase):
         if end_of_llm_stream:
             # no more text is coming, so the turn counts as fully sent; the next turn opens a fresh context
             self.last_text_sent = True
+            self.context_tones.pop(self.context_id, None)
             self.context_id = None
 
     def _on_push(self, meta_info, text):
@@ -327,6 +358,9 @@ class ElevenlabsSynthesizer(ElevenlabsBase):
         if not self.context_id and self.should_synthesize_response(meta_info.get("sequence_id")):
             self.context_id = str(uuid.uuid4())
             self.current_turn_context_id = self.context_id
+            # Read here, from this push's own meta_info: sender() gets none, and self.meta_info is whichever push
+            # or audio frame came last. A toned reply's first push already carries its tone.
+            self.context_tones[self.context_id] = meta_info.get("tone")
 
     def _take_flushable(self, text, sequence_id, end_of_llm_stream):
         """Units of this turn's text to send now; the unfinished sentence stays held."""
@@ -362,6 +396,7 @@ class ElevenlabsSynthesizer(ElevenlabsBase):
                 # Clear before sending: a send failing on a dead socket must not leave the next turn on an ignored context.
                 interrupted_context, self.context_id = self.context_id, None
                 self.context_ids_to_ignore.add(interrupted_context)
+                self.context_tones.pop(interrupted_context, None)
                 await self.websocket.send(json.dumps({"context_id": interrupted_context, "close_context": True}))
         except Exception:
             pass
@@ -394,7 +429,7 @@ class ElevenlabsSynthesizer(ElevenlabsBase):
                     # ElevenLabs reads voice settings and dictionaries only from a context's first
                     # message; a context opened without them speaks with the voice's stored settings.
                     if self.context_id != self.opened_context_id:
-                        message["voice_settings"] = self._voice_settings()
+                        message["voice_settings"] = self._voice_settings(self.context_tones.get(self.context_id))
                         if self.pronunciation_dictionary_locators:
                             message["pronunciation_dictionary_locators"] = self.pronunciation_dictionary_locators
                         self.opened_context_id = self.context_id
@@ -419,6 +454,7 @@ class ElevenlabsSynthesizer(ElevenlabsBase):
                     # next turn opens a fresh context with its own voice settings.
                     if self.context_id:
                         await self.websocket.send(json.dumps({"context_id": self.context_id, "close_context": True}))
+                        self.context_tones.pop(self.context_id, None)
                         self.context_id = None
                 except websockets.exceptions.ConnectionClosed:
                     self._send_hit_closed_socket(end_of_llm_stream)

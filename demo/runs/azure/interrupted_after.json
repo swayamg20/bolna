@@ -1,0 +1,107 @@
+{
+  "scenario": "interrupted",
+  "tone_tags": true,
+  "llm_wrote": [
+    [
+      "Your EMI of ₹8,500 is due on the 15th; you can pay now via UPI or I can check if we can move the due date."
+    ],
+    [
+      "<gentle> I'm really sorry to hear that, Rahul. Let me see if we can move your due date."
+    ],
+    [
+      "<gentle>I’ll check on moving your due date to the 22nd and let you know right away."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "Your EMI of ₹8,500 is due on the 15th; you can pay now via UPI or I can check if we can move the due date.",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "I'm really sorry to hear that, Rahul.",
+      "tone": "gentle",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:express-as style=\"empathetic\"><prosody rate=\"0.9\">I'm really sorry to hear that, Rahul.</prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "text": "Let me see if we can move your due date.",
+      "tone": "gentle",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:express-as style=\"empathetic\"><prosody rate=\"0.9\">Let me see if we can move your due date.</prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "text": "I’ll check on moving your due date to the 22nd and let you know right away.",
+      "tone": "gentle",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:express-as style=\"empathetic\"><prosody rate=\"0.9\">I’ll check on moving your due date to the 22nd and let you know right away.</prosody></mstts:express-as></voice></speak>"
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, tell me."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay now via UPI or I can check if we can move the due date."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job actually last month so I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rahul."
+    },
+    {
+      "role": "user",
+      "content": "Can you move it to the 22nd?"
+    },
+    {
+      "role": "assistant",
+      "content": " I’ll check on moving your due date to the 22nd and let you know right away."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, tell me."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay now via UPI or I can check if we can move the due date."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job actually last month so I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rahul."
+    },
+    {
+      "role": "user",
+      "content": "Can you move it to the 22nd?"
+    },
+    {
+      "role": "assistant",
+      "content": "I’ll check on moving your due date to the 22nd and let you know right away."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    4.26,
+    3.28,
+    5.2
+  ]
+}

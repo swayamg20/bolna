@@ -1,0 +1,82 @@
+{
+  "scenario": "driving",
+  "tone_tags": true,
+  "llm_wrote": [
+    [
+      "<brisk>Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date."
+    ],
+    [
+      "<brisk>Sure, please send ₹8,500 to kreditbank@upi. Let me know once it’s done."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date.",
+      "tone": "brisk",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><prosody rate=\"1.12\">Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date.</prosody></voice></speak>"
+    },
+    {
+      "text": "Sure, please send ₹8,500 to kreditbank@upi.",
+      "tone": "brisk",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><prosody rate=\"1.12\">Sure, please send ₹8,500 to kreditbank@upi.</prosody></voice></speak>"
+    },
+    {
+      "text": "Let me know once it’s done.",
+      "tone": "brisk",
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><prosody rate=\"1.12\">Let me know once it’s done.</prosody></voice></speak>"
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Driving actually, so make it quick."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date."
+    },
+    {
+      "role": "user",
+      "content": "UPI is fine, send it."
+    },
+    {
+      "role": "assistant",
+      "content": " Sure, please send ₹8,500 to kreditbank@upi. Let me know once it’s done."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Driving actually, so make it quick."
+    },
+    {
+      "role": "assistant",
+      "content": " Your EMI of ₹8,500 is due on the 15th; you can pay via UPI now or I can check moving the date."
+    },
+    {
+      "role": "user",
+      "content": "UPI is fine, send it."
+    },
+    {
+      "role": "assistant",
+      "content": "Sure, please send ₹8,500 to kreditbank@upi. Let me know once it’s done."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    4.05,
+    4.05
+  ]
+}

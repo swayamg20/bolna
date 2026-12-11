@@ -76,9 +76,12 @@ class InterruptionManager:
 
     # ── Audio gate ────────────────────────────────────────────────────────────
 
-    def get_audio_send_status(self, sequence_id: int, history_length: int = 0) -> str:
+    def get_audio_send_status(self, sequence_id: int, history_length: int = 0, lead_pause_ms: int = 0) -> str:
         """
         Centralized decision for whether audio should be sent.
+
+        lead_pause_ms: the reply asked to start no sooner than this after the caller stopped
+        (a tone tag's beat before a gentle reply). 0 leaves the decision exactly as before.
 
         Returns:
         - "SEND" - audio should be sent now
@@ -102,6 +105,14 @@ class InterruptionManager:
                 logger.info(
                     f"Audio status=WAIT - grace period: {time_since_utterance_end:.0f}ms / {self.incremental_delay}ms"
                 )
+                return "WAIT"
+
+        # Check 4: a reply that opens after a beat. Counted from when the caller stopped, so it only
+        # waits for whatever part of the beat the LLM and TTS latency have not already covered.
+        if lead_pause_ms > 0:
+            time_since_utterance_end = self.get_time_since_utterance_end()
+            if time_since_utterance_end != -1 and time_since_utterance_end < lead_pause_ms:
+                logger.info(f"Audio status=WAIT - lead pause: {time_since_utterance_end:.0f}ms / {lead_pause_ms}ms")
                 return "WAIT"
 
         return "SEND"

@@ -1,0 +1,96 @@
+{
+  "scenario": "hardship",
+  "tone_tags": true,
+  "tts": {
+    "provider": "elevenlabs",
+    "model": "eleven_flash_v2_5"
+  },
+  "llm_wrote": [
+    [
+      "Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date?"
+    ],
+    [
+      "<gentle> I'm really sorry to hear that, Rahul. Let me see if we can move your due date."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "voice_settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "speed": 1.0,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date?",
+      "tone": null,
+      "voice_settings": {
+        "stability": 0.5,
+        "similarity_boost": 0.75,
+        "speed": 1.0,
+        "style": 0.0
+      }
+    },
+    {
+      "text": "I'm really sorry to hear that, Rahul. Let me see if we can move your due date.",
+      "tone": "gentle",
+      "voice_settings": {
+        "stability": 0.4,
+        "similarity_boost": 0.75,
+        "speed": 0.87,
+        "style": 0.0
+      }
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, actually, yeah."
+    },
+    {
+      "role": "assistant",
+      "content": " Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date?"
+    },
+    {
+      "role": "user",
+      "content": "Actually I lost my job last month so I won't be able to pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm really sorry to hear that, Rahul. Let me see if we can move your due date."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "Yes, actually, yeah."
+    },
+    {
+      "role": "assistant",
+      "content": " Great! Would you like to settle the ₹8,500 EMI now via UPI, or should I check if we can shift the due date?"
+    },
+    {
+      "role": "user",
+      "content": "Actually I lost my job last month so I won't be able to pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rahul. Let me see if we can move your due date."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    3.5,
+    3.65
+  ]
+}

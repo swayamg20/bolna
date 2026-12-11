@@ -1,0 +1,77 @@
+{
+  "scenario": "driving",
+  "tone_tags": false,
+  "llm_wrote": [
+    [
+      "Sure, Ram—your ₹8,500 EMI is due on the 15th; you can pay via UPI now or I can check if we can shift the due date."
+    ],
+    [
+      "Great—please send ₹8,500 to UPI ID kreditbank@upi; let me know once it’s done."
+    ]
+  ],
+  "voice_sent": [
+    {
+      "text": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "Sure, Ram—your ₹8,500 EMI is due on the 15th; you can pay via UPI now or I can check if we can shift the due date.",
+      "tone": null,
+      "ssml": null
+    },
+    {
+      "text": "Great—please send ₹8,500 to UPI ID kreditbank@upi; let me know once it’s done.",
+      "tone": null,
+      "ssml": null
+    }
+  ],
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "I am RAM actually. I am driving actually so make it quick."
+    },
+    {
+      "role": "assistant",
+      "content": " Sure, Ram—your ₹8,500 EMI is due on the 15th; you can pay via UPI now or I can check if we can shift the due date."
+    },
+    {
+      "role": "user",
+      "content": "UPS is fine, send it."
+    },
+    {
+      "role": "assistant",
+      "content": " Great—please send ₹8,500 to UPI ID kreditbank@upi; let me know once it’s done."
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rahul, this is Asha from Kredit Bank. I'm calling about your loan EMI. Is this a good time to talk?"
+    },
+    {
+      "role": "user",
+      "content": "I am RAM actually. I am driving actually so make it quick."
+    },
+    {
+      "role": "assistant",
+      "content": " Sure, Ram—your ₹8,500 EMI is due on the 15th; you can pay via UPI now or I can check if we can shift the due date."
+    },
+    {
+      "role": "user",
+      "content": "UPS is fine, send it."
+    },
+    {
+      "role": "assistant",
+      "content": "Great—please send ₹8,500 to UPI ID kreditbank@upi; let me know once it’s done."
+    }
+  ],
+  "seconds_from_your_last_word_to_agent_audio": [
+    4.15,
+    3.39
+  ]
+}

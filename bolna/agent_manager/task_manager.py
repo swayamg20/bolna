@@ -76,6 +76,7 @@ from bolna.helpers.function_calling_helpers import (
     validate_outbound_url,
 )
 from bolna.helpers.prompt_transcript import with_prompt_transcript
+from bolna.helpers.tone_tags import ToneTagStream, lead_pause_ms, strip_tone_tags, with_tone_instructions
 from bolna.helpers.conversation_history import ConversationHistory
 from .base_manager import BaseManager
 from .interruption_manager import InterruptionManager
@@ -414,6 +415,9 @@ class TaskManager(BaseManager):
     # branch would raise AttributeError there — and that loop's handler sits outside its while,
     # so the loop would exit and the caller would hear nothing at all.
     lid_playback_gate = None
+    # Same reason: the reply path and _synthesize read this on every turn of every call.
+    tone_tags_enabled = False
+    previous_reply_tone = None  # the last finished reply's tone tag, for the next request's carry-over note
 
     def __init__(
         self,
@@ -880,6 +884,8 @@ class TaskManager(BaseManager):
             self.nitro = True
             self.conversation_config = task.get("task_config", {})
             logger.info("Conversation config %s", scalar_fields(self.conversation_config))
+            # Tone tags (bolna/helpers/tone_tags.py) stay off unless the agent opts in.
+            self.tone_tags_enabled = bool(self.conversation_config.get("tone_tags", False))
             self.chat_first_turn = chat_first_turn_of(
                 self.conversation_config,
                 (self.task_config["tools_config"].get("llm_agent") or {}).get("agent_type", "simple_llm_agent"),
@@ -4782,6 +4788,9 @@ class TaskManager(BaseManager):
         # Clear stale end_of_llm_stream from previous generation so only
         # the final chunk of THIS generation carries the flag.
         meta_info.pop("end_of_llm_stream", None)
+        # Same for tone: a tool follow-up reuses this meta_info and must not inherit the last reply's tone.
+        meta_info.pop("tone", None)
+        tone_stream = ToneTagStream() if self.tone_tags_enabled else None
 
         # The node this generation speaks from: where the agent stands, then where each routing decision lands.
         # Its reply is committed only once its audio is sent, by when a newer turn may already have routed.
@@ -4818,6 +4827,8 @@ class TaskManager(BaseManager):
         meta_info["detected_language"] = self.language
 
         llm_messages = with_prompt_transcript(messages) if self.prompt_transcript_due() else messages
+        if self.tone_tags_enabled:
+            llm_messages = with_tone_instructions(llm_messages, self.previous_reply_tone)
 
         try:
             # The transcript goes to the LLM only: `messages` is written back into history below.
@@ -5039,6 +5050,10 @@ class TaskManager(BaseManager):
                     if latency:
                         fc_latency_dict = latency.model_dump()
                         textual_response = data.textual_response if hasattr(data, "textual_response") else None
+                        if textual_response and self.tone_tags_enabled:
+                            # The wrapper's own copy of the text before the tool call: the spoken chunks
+                            # went through tone_stream, this one goes straight to history.
+                            textual_response = strip_tone_tags(textual_response)[0]
                         self._stamp_llm_latency_dict(
                             fc_latency_dict,
                             meta_info,
@@ -5110,6 +5125,14 @@ class TaskManager(BaseManager):
                     else:
                         self.llm_latencies.turn_latencies.append(latency_dict)
 
+                if tone_stream is not None and isinstance(data, str):
+                    # Before llm_response: it becomes history and the transcript, so the tag never reaches either.
+                    data = tone_stream.feed(data, final=end_of_llm_stream)
+                    if tone_stream.tone:
+                        meta_info["tone"] = tone_stream.tone
+                    if not data and not end_of_llm_stream:
+                        continue  # the chunk was only (part of) a tag: nothing to speak or store yet
+
                 llm_response += " " + data
 
                 logger.info(f"Got a response from LLM {llm_response}")
@@ -5153,6 +5176,9 @@ class TaskManager(BaseManager):
             raise
         except Exception as e:
             raise LLMError(str(e), provider=self.llm_config.get("provider"), model=self.llm_config.get("model")) from e
+
+        if tone_stream is not None and llm_response.strip():
+            self.previous_reply_tone = tone_stream.tone
 
         filler_message = compute_function_pre_call_message(
             meta_info.get("detected_language") or self.language, function_tool, function_tool_message
@@ -8060,6 +8086,8 @@ class TaskManager(BaseManager):
             if self.hangup_triggered or self.conversation_ended:
                 logger.info("LanguageSwitcher: hangup during speculation — not speaking follow-up")
                 return None
+            if spec_text and self.tone_tags_enabled:
+                spec_text = strip_tone_tags(spec_text)[0]  # generated outside the streamed reply path
             if spec_text:
                 # Tagged here, not via _stage_assistant_history — this append bypasses staging,
                 # so without the tag the row cannot anchor to its own playback burst.
@@ -9008,6 +9036,9 @@ class TaskManager(BaseManager):
     async def _synthesize(self, message):
         meta_info = message["meta_info"]
         text = message["data"]
+        if self.tone_tags_enabled and isinstance(text, str) and not meta_info.get("is_md5_hash"):
+            # Every spoken string passes here: a tag on a path that skipped the stream parser is still never voiced.
+            text = message["data"] = strip_tone_tags(text)[0]
         if self.turn_based_conversation:
             # Text chat: whatever would have been spoken (static node, greeting, filler) is sent as text.
             spoken = meta_info.get("text") if meta_info.get("is_md5_hash") else text
@@ -9059,7 +9090,9 @@ class TaskManager(BaseManager):
                             run_id=self.run_id,
                         )
                         await self.__send_preprocessed_audio(meta_info, get_md5_hash(text))
-                    elif not await self.__replay_cached_reply(text, meta_info):
+                    # Stored clips are in the default voice, and a toned render must not be stored under the
+                    # plain text's key either, so a toned reply skips the reply cache both ways.
+                    elif meta_info.get("tone") or not await self.__replay_cached_reply(text, meta_info):
                         self.synthesizer_characters += len(text)
                         await self.tools["synthesizer"].push(message)
                 else:
@@ -9154,7 +9187,9 @@ class TaskManager(BaseManager):
                     status = (
                         "SEND"
                         if is_hangup_message
-                        else self.interruption_manager.get_audio_send_status(sequence_id, len(self.history))
+                        else self.interruption_manager.get_audio_send_status(
+                            sequence_id, len(self.history), lead_pause_ms(message["meta_info"].get("tone"))
+                        )
                     )
                     # Only ever downgrades SEND → WAIT, so a real interruption (BLOCK) and the
                     # user-speaking grace (WAIT) keep priority, and a hangup is never delayed.
